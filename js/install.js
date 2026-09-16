@@ -84,17 +84,22 @@
     var steps = document.createElement('ol');
     steps.className = 'ios-steps';
     var items = inSafari
-      ? ['Tap the Share button at the bottom of Safari.',
-         'Scroll down and choose "Add to Home Screen".',
-         'Tap Add. Valence appears with the rest of your apps.']
+      ? ['Click the three dots next to the URL',
+         'Tap the Share Button',
+         'Scroll all the way down and click the "Add to Home Screen" button']
       : ['Chrome and Firefox on iPhone cannot install apps. Only Safari can.',
          'Copy this page’s link and open it in Safari.',
-         'Then tap Share, and choose "Add to Home Screen".'];
+         'Then follow the three steps Safari shows here.'];
     items.forEach(function (t) {
       var li = document.createElement('li');
       li.textContent = t;
       steps.appendChild(li);
     });
+
+    // Not a step, which is why it sits under the list rather than in it.
+    var outcome = document.createElement('p');
+    outcome.className = 'ios-outcome';
+    outcome.textContent = 'Valence appears with the rest of your apps.';
 
     var close = document.createElement('button');
     close.type = 'button';
@@ -106,6 +111,7 @@
 
     card.appendChild(h);
     card.appendChild(steps);
+    card.appendChild(outcome);
     if (inSafari) {
       var arrow = document.createElement('div');
       arrow.className = 'ios-arrow';

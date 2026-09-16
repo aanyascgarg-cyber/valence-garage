@@ -12,10 +12,12 @@
      1. Gemini (free-tier key pasted by the owner, stored ONLY in
         this browser's localStorage) with token streaming, so the
         user watches the model think.
-     2. The Advisor's local WebLLM (window.Advisor.generate), also
-        streamed, fully offline.
-     3. The knowledge base itself composes a deterministic writeup
+     2. The knowledge base itself composes a deterministic writeup
         (never a dead end, still expert, just not generative).
+
+   There is no on-device model. One was considered and rejected: about
+   a gigabyte to download, slow and hot on a phone, and worse than the
+   writeup in step 2.
 
    Photos: Gemini has eyes; without a key the local color/pattern
    analyzer (VGKnowledge.localPhotoAnalysis) reads the image and
@@ -52,12 +54,7 @@
   }
 
   function status() {
-    if (haveGemini()) return 'gemini';
-    if (window.Advisor && typeof window.Advisor.generate === 'function' &&
-        window.Advisor.aiOnline && window.Advisor.aiOnline()) {
-      return 'webllm';
-    }
-    return 'local';
+    return haveGemini() ? 'gemini' : 'local';
   }
 
   // ---- Gemini streaming ------------------------------------------------------
@@ -187,49 +184,15 @@
     narrateLocal(f, ranked, hooks);
   }
 
+  // No connection, or the call failed: the knowledge base writes the piece
+  // itself. There is no second model to try. An on-device model was weighed
+  // and dropped: roughly a gigabyte to download, slow on a phone, and weaker
+  // than the writeup below.
   function narrateLocal(f, ranked, hooks) {
-    var prompt = window.VGKnowledge.buildAudioPrompt(f, ranked);
-    var adv = window.Advisor;
-    var settled = false;   // once deterministic fires, late LLM tokens drop
-
-    function deterministic() {
-      if (settled) return;
-      settled = true;
-      if (hooks.engine) hooks.engine('Knowledge base · deterministic');
-      var text = composeLocalAudio(f, ranked);
-      if (hooks.token) hooks.token(text);
-      if (hooks.done) hooks.done(text, 'knowledge');
-    }
-
-    if (adv && typeof adv.generate === 'function' &&
-        adv.aiOnline && adv.aiOnline()) {
-      if (hooks.engine) hooks.engine('Local WebLLM · on-device');
-      // The local engine serializes requests: if the Advisor is mid-answer
-      // (or a hidden tab throttles the GPU), first token may never come.
-      // Twelve quiet seconds means fall to the deterministic writeup.
-      var gotToken = false;
-      var watchdog = setTimeout(function () {
-        if (!gotToken) deterministic();
-      }, 12000);
-      adv.generate(prompt, function (t) {
-        gotToken = true;
-        if (!settled && hooks.token) hooks.token(t);
-      }).then(function (full) {
-        clearTimeout(watchdog);
-        if (settled) return;
-        if (full && full.trim()) {
-          settled = true;
-          if (hooks.done) hooks.done(full, 'webllm');
-        } else {
-          deterministic();
-        }
-      }, function () {
-        clearTimeout(watchdog);
-        deterministic();
-      });
-      return;
-    }
-    deterministic();
+    if (hooks.engine) hooks.engine('Knowledge base · offline');
+    var text = composeLocalAudio(f, ranked);
+    if (hooks.token) hooks.token(text);
+    if (hooks.done) hooks.done(text, 'knowledge');
   }
 
   // ---- public: photo analysis ----------------------------------------------------

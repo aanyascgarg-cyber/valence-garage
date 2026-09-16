@@ -5215,6 +5215,28 @@ input[type="range"]:active::-moz-range-thumb {
 }
 .ios-steps li { margin-bottom: 8px; }
 
+/* An honest aside inside the chat thread, not a message from Val. Used when
+   the connection is gone and the built-in answers take over. */
+.thread-note {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border-left: 2px solid rgba(201, 168, 76, 0.5);
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(232, 213, 160, 0.85);
+  background: rgba(201, 168, 76, 0.06);
+  border-radius: 0 8px 8px 0;
+}
+
+/* The outcome line, not a step: no number, and set apart from the list. */
+.ios-outcome {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--champagne);
+  opacity: 0.9;
+}
+
 /* Points at the Share control, which lives on Safari's bottom bar. */
 .ios-arrow {
   margin: 6px 0 14px;
@@ -5269,6 +5291,29 @@ input[type="range"]:active::-moz-range-thumb {
   /* The browser must not claim the gesture, or dragging turns into scrolling. */
   touch-action: none;
   user-select: none;
+  cursor: grab;
+}
+
+/* While arranging, the whole panel is the handle. Its contents stop taking
+   pointer events so a drag that begins on a button still drags the panel
+   instead of pressing the button. The grip is exempt: it is the visual cue
+   and must stay visible and hit-testable. */
+#dashboard.arranging > * > *:not(.dash-grip) {
+  pointer-events: none;
+}
+
+#dashboard.arranging > .dragging {
+  cursor: grabbing;
+}
+
+/* One line of instruction, shown only while arranging. Nobody guesses a
+   gesture that has no label. */
+#arrange-hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--champagne);
+  opacity: 0.85;
 }
 
 .dash-grip {

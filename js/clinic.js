@@ -1106,9 +1106,7 @@
         ? (ownKey
             ? 'Active · using your own Gemini key · photos and prose enabled'
             : 'Active · built-in AI, no key needed · photos and prose enabled')
-        : (st === 'webllm'
-          ? 'Built-in AI busy · on-device model narrating · photos use the color analyzer'
-          : 'Built-in AI offline · knowledge-base mode · full text still works');
+        : 'Offline · the built-in garage knowledge is writing · photos use the color analyzer';
       s.className = 'cl-ai-status ' + st;
     }
     // The AI is built in, so there is no key field and no engine status to

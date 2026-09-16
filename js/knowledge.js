@@ -5,7 +5,7 @@
    diagnostic playbooks, fault trees, acoustic signature tables,
    fluid-color charts, wear-pattern guides and follow-up-question
    logic, written as structured data plus prompt builders. The
-   language models (local WebLLM or Gemini) supply reasoning and
+   language model (Gemini, through the Valence Worker) supplies reasoning and
    prose; THIS supplies the domain expertise they reason with.
 
    Attaches one global: window.VGKnowledge.

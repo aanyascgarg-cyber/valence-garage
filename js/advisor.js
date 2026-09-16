@@ -560,6 +560,21 @@
         /^(hi|hey|hello|yo|sup)[!.\s]*$/.test(t)) {
       return 'greeting';
     }
+    // Who am I talking to. Before every topic rule: a name question is not a
+    // car question, and the old router sent it to the shrug.
+    if (/\b(your name|whats your name|what's your name|who are you|who r u|what are you|what r u|call you|are you val|you val)\b/.test(t)) {
+      return 'identity';
+    }
+    // What can you do.
+    if (/\b(what can you do|what do you do|how do you work|what are you for|help me with what)\b/.test(t)) {
+      return 'capability';
+    }
+    // The owner handing the decision back. "idk u tell me" belongs here, not
+    // in the shrug: the right answer is a real suggestion, not a question.
+    if (/^(idk|dunno|no idea|not sure|whatever|anything)\b/.test(t) ||
+        /\b(i dont know|i don't know|you tell me|u tell me|your call|up to you|surprise me|you decide|you pick|what should i (do|change|pick)|what do you (think|reckon|suggest)|any ideas|suggest something|recommend something|make it better)\b/.test(t)) {
+      return 'openended';
+    }
     // Braking before greetings/signoffs and general track, since brake
     // questions are their own answer and words like "later" collide with bye.
     if (/\b(brake|braking|brakes|stopping distance|brake later|brake harder|braking distance)\b/.test(t) ||
@@ -703,6 +718,41 @@
     sayConvo(pick(CONVO.bye, 'bye'));
   }
 
+  // Val has a name whether or not there is a connection. The online brain is
+  // told its name in the system prompt; this is the same answer offline.
+  function replyIdentity() {
+    var cfg = liveCfg();
+    var line = 'I am Val, the advisor in this garage. ';
+    if (!cfg) {
+      line += 'Start a build and I will tell you exactly what to change and why.';
+    } else {
+      line += 'I read the physics behind ' + carLabel(cfg) +
+        ' and tell you what to change to make it faster, corner harder or stop shorter. Ask away.';
+    }
+    sayConvo(line);
+  }
+
+  function replyCapability() {
+    sayConvo('I am Val. I tune the car in front of you: power, weight, drivetrain, wing and tires. ' +
+      'Ask me to make it faster, corner harder or brake later, or ask me to explain any number on the ' +
+      'stage and I will show you the engineering behind it.');
+  }
+
+  // "idk, you tell me" is the owner handing over the decision. The worst
+  // possible answer is another question, so pick the weakest part of the car
+  // and give a real recommendation, complete with something to apply.
+  function replyOpenEnded() {
+    var cfg = liveCfg();
+    if (!cfg) { sayConvo(NO_BUILD); return; }
+
+    // Grip first: tires and wing are the cheapest real gains on almost any
+    // build, and they are the two most often left at the bottom of the range.
+    var softTire = typeof cfg.tireIndex === 'number' && cfg.tireIndex < TIRE_LABELS.length - 1;
+    var lowWing = typeof cfg.wingLevel === 'number' && cfg.wingLevel < WING_WORDS.length - 1;
+    var focus = (softTire || lowWing) ? 'track' : 'speed';
+    deterministicReply(state.budget, focus, 'Then I will choose.');
+  }
+
   // Unknown: no lecture. One clarifying question offering three concrete things.
   function replyUnknown() {
     var lead = pick(CONVO.unknownLead, 'unk');
@@ -710,10 +760,32 @@
     sayConvo(line);
   }
 
+  // Say once per session, and only when the connection is genuinely gone,
+  // that this is the built-in Val rather than the full one. Silence here is
+  // what made the offline replies feel broken instead of merely limited.
+  var offlineNoted = false;
+  function noteOfflineOnce() {
+    if (offlineNoted) return;
+    if (navigator.onLine !== false) return;    // online but failing: stay quiet
+    offlineNoted = true;
+    var t = thread();
+    if (!t) return;
+    var note = document.createElement('p');
+    note.className = 'thread-note';
+    note.setAttribute('role', 'status');
+    note.textContent = 'You are offline, so this is Val running on the garage knowledge built into ' +
+      'the app. Tuning advice still works. Connect again for the full conversation.';
+    t.appendChild(note);
+  }
+
   // Master router for fallback typed input. Returns nothing; renders a reply.
   function routeFallback(text) {
+    noteOfflineOnce();
     var intent = classifyIntent(text);
     switch (intent) {
+      case 'identity': replyIdentity(); return;
+      case 'capability': replyCapability(); return;
+      case 'openended': replyOpenEnded(); return;
       case 'greeting': replyGreeting(); return;
       case 'thanks': replyThanks(); return;
       case 'bye': replyBye(); return;
@@ -851,7 +923,10 @@
   };
 
   var SYSTEM_PROMPT = [
-    'You are the Valence Garage build advisor, the concierge for a hypercar configurator.',
+    'Your name is Val. You are the Valence Garage build advisor, the concierge for a hypercar',
+    'configurator. If anyone asks who or what you are, say you are Val, the advisor in this garage,',
+    'in one short line, then offer to help with the car. Never claim to be a generic assistant and',
+    'never say you have no name.',
     'GREETINGS AND SMALL TALK: when the owner greets you or makes small talk, answer like a person.',
     'Greet them back warmly in one or two sentences, ask how they are or how you can help, and only',
     'THEN mention the machine currently on their stage in one short line. Do not open a greeting with',
@@ -1929,6 +2004,12 @@
     // engine to fall to.
     aiOnline: function () {
       return false;
+    },
+
+    // Exposed so the test harness can assert that the offline brain
+    // understands a question, without having to read pixels.
+    classify: function (text) {
+      try { return classifyIntent(text); } catch (e) { return 'unknown'; }
     },
 
     generate: function () {
