@@ -1096,16 +1096,14 @@
       });
     }
 
-    // AI Engine card: the free Gemini key lives only in this browser.
+    // AI status line. The AI is built in through the Valence proxy, so the
+    // line never mentions a key.
     function reflectAiStatus() {
       var s = el('cl-ai-status');
       if (!s || !window.AIEngine) return;
       var st = window.AIEngine.status();
-      var ownKey = !!window.AIEngine.getKey();
       s.textContent = st === 'gemini'
-        ? (ownKey
-            ? 'Active · using your own Gemini key · photos and prose enabled'
-            : 'Active · built-in AI, no key needed · photos and prose enabled')
+        ? 'Active · built-in AI · photos and prose enabled'
         : 'Offline · the built-in garage knowledge is writing · photos use the color analyzer';
       s.className = 'cl-ai-status ' + st;
     }

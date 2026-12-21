@@ -8,7 +8,7 @@
  * Security posture:
  *   - CORS + Origin allowlist: only the live app and localhost dev.
  *   - Model allowlist: gemini-flash-latest only.
- *   - Output cap: maxOutputTokens clamped to 900.
+ *   - Output cap: maxOutputTokens clamped to 2048.
  *   - Body cap: requests over 1.5 MB rejected (photos arrive ~200 KB).
  *   - Streaming SSE passthrough, same shape the app already parses.
  *

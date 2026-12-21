@@ -9,9 +9,11 @@
      test(cb)                                one-shot key sanity check
 
    Engine order:
-     1. Gemini (free-tier key pasted by the owner, stored ONLY in
-        this browser's localStorage) with token streaming, so the
-        user watches the model think.
+     1. Gemini through the Valence Cloudflare Worker (PROXY_URL), which
+        holds the API key server side, with token streaming, so the user
+        watches the model think. A key stored in localStorage still
+        overrides the proxy if one exists, but the app offers no way to
+        enter one.
      2. The knowledge base itself composes a deterministic writeup
         (never a dead end, still expert, just not generative).
 
@@ -151,15 +153,16 @@
 
   function composeLocalPhoto(findings) {
     if (!findings || !findings.length) {
-      return 'The local analyzer found no strong fluid-color or wear ' +
-        'signature in this photo. For a real read of arbitrary photos, add ' +
-        'a free Gemini key in the AI Engine card above; the local analyzer ' +
-        'only recognizes fluid colors, oil films, and rust tones.';
+      return 'The offline analyzer found no strong fluid-color or wear ' +
+        'signature in this photo. It only recognizes fluid colors, oil films ' +
+        'and rust tones. Connect to the internet and send the photo again ' +
+        'for a full read of what it shows.';
     }
-    var out = 'Local analysis (no cloud, no key): the photo shows ' +
+    var out = 'Offline analysis: the photo shows ' +
       findings.join('; also, ') + '.';
-    out += '\n\nFor a full visual diagnosis in plain language, add the free ' +
-      'Gemini key; this fallback reads colors and patterns, not context.';
+    out += '\n\nThis offline reading looks at colors and patterns, not ' +
+      'context. Connect to the internet and send the photo again for a full ' +
+      'diagnosis in plain language.';
     return out;
   }
 

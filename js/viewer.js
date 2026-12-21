@@ -9,8 +9,9 @@
 // as well as http(s), so the page needs no import map, no ES modules, and no
 // build step. Everything runs offline from a static host or straight from disk.
 //
-// The 3D model is a fixed mesh. Wing and tire changes are reflected only in
-// the physics readouts, not in the viewer. Only accent recolors the model.
+// The model's own mesh is never altered. The accent recolors its body paint,
+// and wing levels 1 to 4 bolt a parametric wing onto it (rebuildWing). Tire
+// compound changes appear only in the physics readouts.
 
 (function () {
   'use strict';
