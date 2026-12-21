@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Valence Garage has moved</title>
+  <meta name="theme-color" content="#04090B">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="https://valencegarage.github.io/valencegarage/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
+  <!-- Fallback for anything that runs no JavaScript. -->
+  <meta http-equiv="refresh" content="4; url=https://valencegarage.github.io/valencegarage/">
+  <style>
+    html, body { margin: 0; height: 100%; background: #04090B; color: #E8D5A0;
+      font-family: Montserrat, system-ui, -apple-system, sans-serif; }
+    main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; }
+    img { width: 72px; height: 72px; margin-bottom: 18px; }
+    h1 { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 700;
+      font-size: 28px; color: #FAF4F0; margin: 0 0 10px; }
+    p { max-width: 380px; line-height: 1.55; font-size: 15px; margin: 0 0 18px; color: rgba(232,213,160,.85); }
+    a.go { display: inline-block; padding: 14px 28px; border-radius: 999px; text-decoration: none;
+      background: linear-gradient(180deg, #E8D5A0, #C9A84C); color: #171208; font-weight: 600;
+      letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
+    .small { font-size: 13px; opacity: .7; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="assets/logo-v.png" alt="">
+    <h1>Valence has moved</h1>
+    <p id="msg">Taking you to the new garage now.</p>
+    <a class="go" id="go" href="https://valencegarage.github.io/valencegarage/">Open Valence</a>
+    <p class="small" id="install-note" hidden>If you added Valence to your home screen, add it again from the new page, then delete this old icon.</p>
+  </main>
+  <script>
+  /* Forwarding page for the OLD address (aanyascgarg-cyber.github.io).
+     The app now lives at valencegarage.github.io. This page:
+       1. keeps whatever path and query the visitor came with,
+       2. never touches localStorage, so saved builds and chats stay readable
+          here for a later data handoff,
+       3. tells home-screen installs to reinstall from the new address, since
+          an installed app is bound to the address it was installed from. */
+  (function () {
+    var NEW_BASE = 'https://valencegarage.github.io/valencegarage/';
+    var rest = location.pathname.replace(/^\/valence-garage\/?/, '');
+    var target = NEW_BASE + rest + location.search + location.hash;
+    var go = document.getElementById('go');
+    if (go) go.href = target;
+
+    var standalone = false;
+    try {
+      standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ||
+        !!navigator.standalone;
+    } catch (e) { }
+
+    if (standalone) {
+      // Inside an installed app, jumping away silently would strand the user in
+      // a browser frame. Say what happened and let them tap through.
+      document.getElementById('msg').textContent =
+        'The garage has a new home. Open it below.';
+      document.getElementById('install-note').hidden = false;
+      return;
+    }
+    location.replace(target);
+  })();
+  </script>
+</body>
+</html>
