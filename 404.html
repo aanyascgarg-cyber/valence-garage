@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon-v2.png">
   <!-- Fallback for anything that runs no JavaScript. -->
-  <meta http-equiv="refresh" content="4; url=https://valencegarage.github.io/valencegarage/">
+  <noscript><meta http-equiv="refresh" content="2; url=https://valencegarage.github.io/valencegarage/"></noscript>
   <style>
     html, body { margin: 0; height: 100%; background: #04090B; color: #E8D5A0;
       font-family: Montserrat, system-ui, -apple-system, sans-serif; }
@@ -23,7 +23,10 @@
     a.go { display: inline-block; padding: 14px 28px; border-radius: 999px; text-decoration: none;
       background: linear-gradient(180deg, #E8D5A0, #C9A84C); color: #171208; font-weight: 600;
       letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
-    .small { font-size: 13px; opacity: .7; margin-top: 18px; }
+    button.go { border: 0; min-height: 44px; padding: 14px 28px; border-radius: 999px; background: none; border: 1px solid #C9A84C; color: #E8D5A0; font: 600 12px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+    #code { margin-top: 16px; min-height: 2em; }
+    #code b { display: block; font-size: 30px; letter-spacing: .14em; color: #FAF4F0; }
+    .small { font-size: 13px; opacity: .9; margin-top: 18px; }
   </style>
 </head>
 <body>
@@ -32,22 +35,44 @@
     <h1>Valence has moved</h1>
     <p id="msg">Taking you to the new garage now.</p>
     <a class="go" id="go" href="https://valencegarage.github.io/valencegarage/">Open Valence</a>
-    <p class="small" id="install-note" hidden>If you added Valence to your home screen, add it again from the new page, then delete this old icon.</p>
+    <div id="install-note" hidden>
+      <p class="small">To keep your saved builds: get a move code, open the new Valence in Safari and add it to your home screen, then tap Sign in, "I have a move code". You can delete this old icon after that.</p>
+      <button class="go" id="get-code" type="button">Get a move code</button>
+      <p id="code" role="status"></p>
+    </div>
   </main>
   <script>
   /* Forwarding page for the OLD address (aanyascgarg-cyber.github.io).
      The app now lives at valencegarage.github.io. This page:
        1. keeps whatever path and query the visitor came with,
-       2. never touches localStorage, so saved builds and chats stay readable
-          here for a later data handoff,
-       3. tells home-screen installs to reinstall from the new address, since
-          an installed app is bound to the address it was installed from. */
+       2. sends saved builds and chats along, once, in the part of the link
+          after the #, which browsers never send to any server. Nothing here
+          is deleted, so it can always be done again,
+       3. gives home-screen installs a code instead: an installed app keeps
+          its storage apart from the browser, so a link cannot carry it. */
   (function () {
     var NEW_BASE = 'https://valencegarage.github.io/valencegarage/';
     var rest = location.pathname.replace(/^\/valence-garage\/?/, '');
     var target = NEW_BASE + rest + location.search + location.hash;
     var go = document.getElementById('go');
     if (go) go.href = target;
+
+    function read(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
+    var builds = read('valence-garage-builds-v2');
+    var chats = read('vg-advisor-sessions-v1');
+
+    // Long chats give way first, so the builds always fit in the link.
+    function pack(max) {
+      var c = chats.slice(0, 20);
+      for (;;) {
+        var bytes = new TextEncoder().encode(JSON.stringify({ builds: builds, chats: c }));
+        if (bytes.length <= max || !c.length) break;
+        c.pop();
+      }
+      var s = '';
+      bytes.forEach(function (b) { s += String.fromCharCode(b); });
+      return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
 
     var standalone = false;
     try {
@@ -60,8 +85,35 @@
       // a browser frame. Say what happened and let them tap through.
       document.getElementById('msg').textContent =
         'The garage has a new home. Open it below.';
+      if (!builds.length) return;
       document.getElementById('install-note').hidden = false;
+      document.getElementById('get-code').addEventListener('click', function (e) {
+        var b = e.currentTarget, out = document.getElementById('code');
+        b.disabled = true;
+        out.textContent = 'One moment';
+        fetch('https://oiwihydwjywbsehwloof.supabase.co/functions/v1/app', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 'do': 'transfer_put', garage: { builds: builds } })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.code) throw new Error(j.error);
+          out.textContent = 'Your code, good for 7 days';
+          var c = document.createElement('b');
+          c.textContent = j.code.slice(0, 4) + ' ' + j.code.slice(4);
+          out.appendChild(c);
+        }).catch(function (err) {
+          b.disabled = false;
+          out.textContent = (err && err.message && !(err instanceof TypeError) && err.message) || 'You are offline. Connect and try again.';
+        });
+      });
       return;
+    }
+    var done = false;
+    try { done = localStorage.getItem('vg-moved-v1') === '1'; } catch (e) { }
+    if ((builds.length || chats.length) && !done) {
+      try {
+        target = NEW_BASE + location.search + '#garage=' + pack(45000);
+        localStorage.setItem('vg-moved-v1', '1');
+      } catch (e) { }
     }
     location.replace(target);
   })();
